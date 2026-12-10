@@ -61,20 +61,22 @@ export default class Fact extends Command<[keyof typeof Facts]> {
     await source.update(category ? this.getRandomFrom(category) : this.getRandom());
   }
 
-  private bags = new Map<keyof typeof Facts, string[]>(
+  private bags = new Map<keyof typeof Facts, (string | (() => string))[]>(
     Object.entries(Facts).map(([k, v]) => [k as keyof typeof Facts, toShuffled(v)])
   );
 
-  private getRandomFrom(category: keyof typeof Facts) {
+  private getRandomFrom(category: keyof typeof Facts): string {
     let bag = this.bags.get(category);
     if (!bag || !bag.length) {
       bag = toShuffled(Facts[category]);
       this.bags.set(category, bag);
     }
-    return bag.shift()!;
+
+    const item = bag.shift()!;
+    return typeof item === "string" ? item : item();
   }
 
-  private getRandom() {
+  private getRandom(): string {
     const categories = [...this.bags.entries()].map(([k, v]) => Array<keyof typeof Facts>(v.length).fill(k)).flat();
     const category = randomElement(categories);
     return this.getRandomFrom(category);
